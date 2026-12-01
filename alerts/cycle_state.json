@@ -9,12 +9,20 @@
     ]
   },
   "ETHUSD": {
-    "window_alerted": false,
-    "alerted_levels": []
+    "window_alerted": true,
+    "alerted_levels": [
+      -10,
+      -20,
+      -30
+    ]
   },
   "SOLUSD": {
-    "window_alerted": false,
-    "alerted_levels": []
+    "window_alerted": true,
+    "alerted_levels": [
+      -10,
+      -20,
+      -30
+    ]
   },
   "SPX": {
     "zscore_neg": [
