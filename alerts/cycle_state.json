@@ -2,7 +2,8 @@
   "BTCUSD": {
     "window_alerted": true,
     "alerted_levels": [
-      -10
+      -10,
+      -20
     ],
     "analyst_alerted": [
       64000.0
