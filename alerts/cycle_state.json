@@ -3,7 +3,8 @@
     "window_alerted": true,
     "alerted_levels": [
       -10,
-      -20
+      -20,
+      -30
     ],
     "analyst_alerted": [
       64000.0
@@ -44,7 +45,7 @@
       708.51
     ],
     "index_dip_ref": 704.4000244140625,
-    "index_dip_alerted": false
+    "index_dip_alerted": true
   },
   "MAGS": {
     "zscore_neg": [
