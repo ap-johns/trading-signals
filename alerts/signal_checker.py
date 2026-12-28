@@ -3,15 +3,19 @@
 OTT Signal Checker
 
 Fetches market data, calculates OTT indicator, and sends Telegram alerts
-when buy/sell signals are detected.
+(with an email copy to Muse) when buy/sell signals are detected.
 
 Usage: python3 signal_checker.py
 """
 
+import html
 import json
 import os
+import re
+import smtplib
 import sys
 from datetime import datetime, timedelta
+from email.message import EmailMessage
 from urllib.request import urlopen, Request
 from urllib.parse import urlencode
 
@@ -40,8 +44,40 @@ def _fmt_date(idx):
     return str(idx)
 
 
+def send_muse_email(message: str):
+    """Email a copy of an alert to Muse Mail, so Muse can relay it.
+
+    Uses Gmail SMTP with an app password from the environment
+    (SMTP_USER / SMTP_APP_PASSWORD) and sends to MUSE_ALERT_EMAIL. All three
+    are Actions secrets; the repo is public, so never hardcode them. Best-effort:
+    any failure is logged and swallowed so it can never break the
+    Telegram alert or the rest of the run.
+    """
+    user = os.environ.get("SMTP_USER")
+    password = os.environ.get("SMTP_APP_PASSWORD")
+    recipient = os.environ.get("MUSE_ALERT_EMAIL")
+    if not user or not password or not recipient:
+        print("  Muse email skipped: SMTP_USER/SMTP_APP_PASSWORD/MUSE_ALERT_EMAIL not all set")
+        return
+    # Strip the Telegram HTML markup for a plain-text email.
+    text = html.unescape(re.sub(r"<[^>]+>", "", message)).strip()
+    first_line = next((ln.strip() for ln in text.splitlines() if ln.strip()), "alert")
+    msg = EmailMessage()
+    msg["From"] = user
+    msg["To"] = recipient
+    msg["Subject"] = f"[Trading Signal] {first_line[:80]}"
+    msg.set_content(text + "\n")
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as smtp:
+            smtp.login(user, password)
+            smtp.send_message(msg)
+        print("  Muse email sent")
+    except Exception as e:  # noqa: BLE001
+        print(f"  Muse email failed: {e}")
+
+
 def send_telegram(bot_token: str, chat_id: str, message: str):
-    """Send a message via Telegram Bot API."""
+    """Send a message via Telegram Bot API, with an email copy to Muse."""
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     data = urlencode({
         "chat_id": chat_id,
@@ -49,8 +85,11 @@ def send_telegram(bot_token: str, chat_id: str, message: str):
         "parse_mode": "HTML",
     }).encode()
     req = Request(url, data=data, method="POST")
-    with urlopen(req) as resp:
-        return json.loads(resp.read())
+    try:
+        with urlopen(req) as resp:
+            return json.loads(resp.read())
+    finally:
+        send_muse_email(message)
 
 
 def fetch_daily_data(ticker: str, days: int = 365) -> pd.DataFrame:
