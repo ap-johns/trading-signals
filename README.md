@@ -91,3 +91,8 @@ To trigger manually: Actions tab → "Update OTT Dashboard" → Run workflow
 Add these in repo Settings → Secrets → Actions:
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
+- `SMTP_USER` — sending Gmail address for the Muse email copy of each alert
+- `SMTP_APP_PASSWORD` — Gmail app password for that address (not the account password)
+
+Each Telegram alert is also emailed to `thejgs@muse.ai` with a
+`[Trading Signal]` subject, provided the two SMTP secrets are set.
